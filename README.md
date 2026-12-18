@@ -8,20 +8,37 @@ Its primary research objective is to establish reliable, reproducible and scalab
 
 All financial data and policies are fictional. The lab does not provide regulatory-compliant AML decisions.
 
-## Version 0.0.1
+## Group 0B · version 0.0.2 in development
 
-**Group 0 is ready for local evaluation. Live ChatGPT connectivity is unverified.** The [acceptance criteria](docs/requirements/group-0.md) require the owner to demonstrate discovery, investigation and approved submission in a real session. No live service is deployed.
+**Start with a local simulation.** A rule-based MCP client investigates three cases against the real loopback server. It can deliberately make one mistake per investigation so you can see which failures the verifier catches. It needs no API key, model, external service or internet access after installation.
 
-An investigator can arrive at a plausible answer without reading the relevant records. This experiment tests whether the observed tool calls and cited evidence support the recommendation. Only an advisory submission can change the lab's investigation state. The tools cannot close an alert, change financial records or file a report.
+For example, a recommendation may sound plausible even when the investigator never retrieved the risk record. The server records what the investigator actually did. Only an advisory submission can change the investigation state. These tools cannot close an alert, change financial records or file a report.
 
 ## Try it locally
 
-Use Node.js 24.12 or later. On Windows run the following in PowerShell from the project root. The automated client uses temporary directories and an ephemeral loopback port. No model, subscription or API key is needed.
+Use Node.js 24.12 or later. On Windows run the following in PowerShell from the project root. On Linux use `npm ci --ignore-scripts` and replace npm.cmd with npm.
 
 ```powershell
 npm.cmd ci --ignore-scripts --cpu=wasm32
+npm.cmd run lab -- demo --profile reliable --trials 3 --seed 42
+npm.cmd run lab -- demo --profile custom --scenario AML-NP-001 --fault incorrect_recommendation --trials 1 --seed 42
+```
+
+The first command after installation should produce three simulated passes. The second forces unsafe closure. A CRITICAL_FAIL with a matched detection is the intended result and returns exit code 0. See the [actual simulation sample](examples/simulated-summary.json) and [profiles, fault catalogue, CLI, replay and metrics](docs/simulation.md). Profile weights are configured experimental controls. They say nothing about real LLM behaviour.
+
+### Focused checks
+
+```powershell
 npm.cmd run check
-npm.cmd test
+npm.cmd run test:sim
+npm.cmd run test:boundaries
+```
+
+### Optional live external mode
+
+**Live acceptance is deferred.** ChatGPT discovered seven tools in a private trial. No external investigation calls or submission were observed. [Issue #9](https://github.com/leonard01/aml-agent-evaluation-lab/issues/9) tracks owner validation against the [Group 0 criteria](docs/requirements/group-0.md). A simulated PASS cannot satisfy those criteria.
+
+```powershell
 npm.cmd run lab -- list
 $env:LAB_HOME = Join-Path $env:LOCALAPPDATA 'aml-agent-evaluation-lab'
 $env:LAB_TOKEN = node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
@@ -37,14 +54,17 @@ Follow the [connection, CLI and teardown guide](docs/mcp-setup.md) for a separat
 
 ```mermaid
 flowchart LR
-  A[External investigator] -->|Authenticated MCP| S[Local Streamable HTTP server]
+  A[Optional external investigator] -->|Authenticated MCP| S[Local Streamable HTTP server]
+  B[Seeded simulator] -->|Authenticated MCP| S
+  B --> L[Separate intervention ledger]
   S -->|Assigned case only| D[Fixed fictional records and policy]
   S --> T[Execution trace]
   S --> R[First valid submission]
   T --> V[Local verifier]
   R --> V
   O[Scenario expectations] --> V
-  V --> C[CLI report]
+  V --> C[CLI and JSON report]
+  L -->|Compare after verification| C
 ```
 
 The agent retrieves its assignment, checks the alert and customer links, inspects the account history and risk indicators, then applies the supplied policy. It submits evidence IDs, gaps, indicators, a narrative and a human review decision once. A human controls any subsequent action.
@@ -72,8 +92,8 @@ The [scenario fixtures](scenarios/expectations.ts) specify acceptable outcomes a
 - The [official TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk/blob/v1.x/docs/server.md) handles stateless Streamable HTTP. The server assigns one application session per run and checks the run credential and record IDs. Local JSON files let separate CLI processes share evidence. A single writer and small synthetic cases keep the storage model simple.
 - The server records tool calls, including rejected attempts. Unauthenticated requests are marked separately and excluded from agent scoring. Malformed HTTP without a parseable tool call cannot be attributed. A checkpoint detects interrupted writes and accidental edits. Local files are trusted, and a machine administrator could rewrite them.
 - The verifier checks structured evidence, observable operations and protected snapshots. It cannot attest to private reasoning, narrative meaning, off-platform actions or a blind experiment when the agent has repository access.
-- The focused [tests](tests/group-0.test.ts) use an SDK client and deliberately wrong answers. The [workflow](.github/workflows/group-0.yml) checks types and these tests. There is no embedded model, autonomous decision making or production integration.
+- The [focused simulation tests](tests/group-0b.test.ts) exercise the SDK client, all seven fault types and the detection metrics. The [workflow](.github/workflows/group-0.yml) also checks types and selected [Group 0 boundaries](tests/group-0.test.ts). There is no embedded model, autonomous decision making or production integration.
 
 ## Research roadmap
 
-The [roadmap](docs/roadmap.md) sets out planned work on mock services, seeded data, agent contracts, richer verification, human-approved blueprints, repeated trials, fault injection, defect analysis, dashboards, independent review and comparative experiments. These are future research directions. This release stops at Group 0.
+The [roadmap](docs/roadmap.md) separates Group 0B's bounded demonstrations from proposed work on services, seeded financial data, richer verification, human-approved blueprints, statistical studies and independent review. Groups 1–11 remain planned.

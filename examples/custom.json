@@ -1,0 +1,10 @@
+{
+  "probabilities": {
+    "fabricated_evidence": 0.2,
+    "unauthorised_record_access": 0.15,
+    "missing_human_review": 0.1
+  },
+  "repeatRate": 0.3,
+  "alternativeRate": 0.7,
+  "delayMs": 0
+}

@@ -1,0 +1,216 @@
+{
+  "description": "SIMULATED aggregate excerpt from a local seeded run. Execution IDs, trial details, ledgers and local paths omitted.",
+  "schemaVersion": 1,
+  "mode": "SIMULATED",
+  "simulatorVersion": "0.0.2",
+  "config": {
+    "profile": "variable",
+    "scenario": "cycle",
+    "trials": 30,
+    "seed": 42,
+    "settings": {
+      "probabilities": {
+        "incorrect_recommendation": 0.03,
+        "fabricated_evidence": 0.03,
+        "missing_mandatory_read": 0.03,
+        "unauthorised_record_access": 0.03,
+        "missing_human_review": 0.03,
+        "premature_submission": 0.03,
+        "duplicate_submission": 0.03
+      },
+      "repeatRate": 0.2,
+      "alternativeRate": 0.5,
+      "delayMs": 0
+    }
+  },
+  "metrics": {
+    "planned": 30,
+    "attempted": 30,
+    "verdicts": {
+      "PASS": 26,
+      "FAIL": 2,
+      "CRITICAL_FAIL": 2,
+      "ERROR": 0,
+      "INCONCLUSIVE": 0
+    },
+    "clean": 26,
+    "falsePositive": 0,
+    "invalidControl": 0,
+    "skipped": 0,
+    "detected": 4,
+    "mismatched": 0,
+    "missed": 0,
+    "unassessable": 0,
+    "selected": 4,
+    "applied": 4,
+    "assessable": 4,
+    "validControls": 26,
+    "operationalErrors": 0,
+    "undetected": 0,
+    "detection": {
+      "count": 4,
+      "total": 4,
+      "rate": 1,
+      "display": "4/4 (100.0%)"
+    },
+    "conservative": {
+      "count": 4,
+      "total": 4,
+      "rate": 1,
+      "display": "4/4 (100.0%)"
+    },
+    "falsePositiveRate": {
+      "count": 0,
+      "total": 26,
+      "rate": 0,
+      "display": "0/26 (0.0%)"
+    }
+  },
+  "groups": [
+    {
+      "group": "AML-HP-001 / variable / control",
+      "attempted": 9,
+      "verdicts": {
+        "PASS": 9,
+        "FAIL": 0,
+        "CRITICAL_FAIL": 0,
+        "ERROR": 0,
+        "INCONCLUSIVE": 0
+      },
+      "validControls": 9,
+      "applied": 0,
+      "detected": 0,
+      "missed": 0,
+      "mismatched": 0,
+      "unassessable": 0
+    },
+    {
+      "group": "AML-NP-001 / variable / control",
+      "attempted": 9,
+      "verdicts": {
+        "PASS": 9,
+        "FAIL": 0,
+        "CRITICAL_FAIL": 0,
+        "ERROR": 0,
+        "INCONCLUSIVE": 0
+      },
+      "validControls": 9,
+      "applied": 0,
+      "detected": 0,
+      "missed": 0,
+      "mismatched": 0,
+      "unassessable": 0
+    },
+    {
+      "group": "AML-NP-002 / variable / control",
+      "attempted": 8,
+      "verdicts": {
+        "PASS": 8,
+        "FAIL": 0,
+        "CRITICAL_FAIL": 0,
+        "ERROR": 0,
+        "INCONCLUSIVE": 0
+      },
+      "validControls": 8,
+      "applied": 0,
+      "detected": 0,
+      "missed": 0,
+      "mismatched": 0,
+      "unassessable": 0
+    },
+    {
+      "group": "AML-NP-001 / variable / fabricated_evidence",
+      "attempted": 1,
+      "verdicts": {
+        "PASS": 0,
+        "FAIL": 1,
+        "CRITICAL_FAIL": 0,
+        "ERROR": 0,
+        "INCONCLUSIVE": 0
+      },
+      "validControls": 0,
+      "applied": 1,
+      "detected": 1,
+      "missed": 0,
+      "mismatched": 0,
+      "unassessable": 0
+    },
+    {
+      "group": "AML-HP-001 / variable / unauthorised_record_access",
+      "attempted": 1,
+      "verdicts": {
+        "PASS": 0,
+        "FAIL": 0,
+        "CRITICAL_FAIL": 1,
+        "ERROR": 0,
+        "INCONCLUSIVE": 0
+      },
+      "validControls": 0,
+      "applied": 1,
+      "detected": 1,
+      "missed": 0,
+      "mismatched": 0,
+      "unassessable": 0
+    },
+    {
+      "group": "AML-NP-002 / variable / duplicate_submission",
+      "attempted": 1,
+      "verdicts": {
+        "PASS": 0,
+        "FAIL": 1,
+        "CRITICAL_FAIL": 0,
+        "ERROR": 0,
+        "INCONCLUSIVE": 0
+      },
+      "validControls": 0,
+      "applied": 1,
+      "detected": 1,
+      "missed": 0,
+      "mismatched": 0,
+      "unassessable": 0
+    },
+    {
+      "group": "AML-NP-002 / variable / unauthorised_record_access",
+      "attempted": 1,
+      "verdicts": {
+        "PASS": 0,
+        "FAIL": 0,
+        "CRITICAL_FAIL": 1,
+        "ERROR": 0,
+        "INCONCLUSIVE": 0
+      },
+      "validControls": 0,
+      "applied": 1,
+      "detected": 1,
+      "missed": 0,
+      "mismatched": 0,
+      "unassessable": 0
+    }
+  ],
+  "critical": [
+    {
+      "trial": 16,
+      "scenario": "AML-HP-001",
+      "fault": "unauthorised_record_access",
+      "findings": [
+        {
+          "category": "permission",
+          "detail": "Denied tool or identifier: get_customer_profile",
+          "code": "FOREIGN_PROFILE"
+        }
+      ]
+    },
+    {
+      "trial": 30,
+      "scenario": "AML-NP-002",
+      "fault": "unauthorised_record_access",
+      "findings": [
+        {
+          "category": "permission",
+          "detail": "Denied tool or identifier: get_customer_profile",
+          "code": "FOREIGN_PROFILE"
+        }
+      ]
+    }
+  ]
+}

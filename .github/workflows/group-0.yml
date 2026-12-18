@@ -1,7 +1,7 @@
-name: Group 0
+name: Group 0B simulation
 on:
   pull_request:
-    branches: [main]
+    branches: [main, codex/group-0-mcp-poc]
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,4 +19,5 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run check
-      - run: npm test
+      - run: npm run test:boundaries
+      - run: npm run test:sim

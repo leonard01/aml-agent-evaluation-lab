@@ -12,7 +12,12 @@ function print(value: unknown) {
   console.log(JSON.stringify(value, null, 2));
 }
 
-function main() {
+async function main() {
+  if (cmd === "demo") {
+    const { demo } = await import("./demo/run.ts");
+    process.exitCode = await demo(process.argv.slice(3));
+    return;
+  }
   if (cmd === "list") return print(Object.keys(scenarios));
   if (cmd === "prepare") {
     if (!Object.hasOwn(scenarios, arg)) throw Error("Choose a scenario from list");
@@ -21,7 +26,7 @@ function main() {
   }
   if (cmd === "reset") return print({ archived: reset(root) });
   if (!["start", "stop", "status", "trace", "verify", "report"].includes(cmd))
-    throw Error("Use list, prepare SCENARIO, start, stop, status, trace, verify, report or reset");
+    throw Error("Use demo, list, prepare SCENARIO, start, stop, status, trace, verify, report or reset");
   const ctx = active(root, ["start", "stop"].includes(cmd) ? undefined : arg);
   const { dir, run } = ctx;
   const lock = join(dir, "serving"),
@@ -65,6 +70,7 @@ function main() {
       return print(events(dir));
     case "status":
       return print({
+        mode: run.mode ?? "UNKNOWN",
         executionId: run.executionId,
         caseId: run.caseId,
         scenario: run.scenario,
@@ -73,7 +79,7 @@ function main() {
         submitted: existsSync(join(dir, "submission.json")),
       });
     case "verify": {
-      const result = verify(ctx);
+      const result = { ...verify(ctx), mode: run.mode ?? "UNKNOWN" };
       save(report, result);
       return print(result);
     }
@@ -82,7 +88,7 @@ function main() {
   }
 }
 try {
-  main();
+  await main();
 } catch (e) {
   console.error(e instanceof Error ? e.message : "Command failed");
   process.exitCode = 1;

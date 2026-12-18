@@ -1,6 +1,6 @@
 {
   "name": "aml-agent-evaluation-lab",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "private": true,
   "type": "module",
   "engines": {
@@ -9,7 +9,9 @@
   "scripts": {
     "lab": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/cli.ts",
     "check": "tsc --noEmit",
-    "test": "vitest run --experimental.viteModuleRunner=false tests/group-0.test.ts"
+    "test": "vitest run --experimental.viteModuleRunner=false tests/group-0.test.ts",
+    "test:sim": "vitest run --experimental.viteModuleRunner=false tests/group-0b.test.ts",
+    "test:boundaries": "vitest run --experimental.viteModuleRunner=false tests/group-0.test.ts -t \"complete investigation|mandatory human review|critical closure|unrelated records|unknown and unrelated|late evidence|active case|incomplete, tampered|rejected unsafe\""
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.3",
