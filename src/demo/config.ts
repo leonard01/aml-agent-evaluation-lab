@@ -42,4 +42,51 @@ export function parse(args: string[]) {
     settings: config,
   } as const;
 }
-export type Config = ReturnType<typeof parse>;
+export type Config = ReturnType<typeof parse> & { order?: Scenario[] };
+export const scenarioOrder = (c: Config) => c.order ?? (c.scenario === "cycle" ? cases : [c.scenario]);
+export const sourceSchema = z.strictObject({
+  batchId: z.uuid(),
+  trial: z.int().min(1).max(100).optional(),
+});
+export type Source = z.infer<typeof sourceSchema>;
+export const requestSchema = z
+  .strictObject({
+    profile: z.enum(profiles),
+    trials: z.int().min(1).max(100),
+    seed: z.int().min(0).max(4294967295),
+    order: z.array(z.enum(cases)).min(1).max(cases.length),
+    forced: z.enum(faults).optional(),
+    settings,
+    source: sourceSchema.optional(),
+  })
+  .transform(({ source, ...input }, ctx) => {
+    const order = cases.filter((k) => input.order.includes(k));
+    const fail = (message: string) => ctx.addIssue({ code: "custom", message });
+    if (order.length !== input.order.length) fail("Duplicate scenario");
+    if (input.forced) {
+      if (
+        input.profile !== "custom" ||
+        order.length !== 1 ||
+        Object.values(input.settings.probabilities).some(Boolean)
+      )
+        fail("Forcing needs Custom, one case and zero weights");
+      if (input.forced === "missing_human_review" && !scenarios[order[0]].review)
+        fail("Human review is optional for this case");
+    }
+    if (input.profile !== "custom") {
+      const d = defaults(input.profile);
+      if (
+        faults.some((f) => d.probabilities[f] !== input.settings.probabilities[f]) ||
+        input.settings.repeatRate !== d.repeatRate ||
+        input.settings.alternativeRate !== d.alternativeRate
+      )
+        fail("Use Custom for edited behaviour");
+    }
+    const config: Config = {
+      ...input,
+      forced: input.forced,
+      order,
+      scenario: order.length === 1 ? order[0] : "cycle",
+    };
+    return { config, source };
+  });

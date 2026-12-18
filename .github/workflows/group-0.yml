@@ -1,4 +1,4 @@
-name: Group 0B simulation
+name: AML simulation and UI
 on:
   pull_request:
     branches: [main, codex/group-0-mcp-poc]
@@ -21,3 +21,20 @@ jobs:
       - run: npm run check
       - run: npm run test:boundaries
       - run: npm run test:sim
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm run build
+      - run: npm run test:ui
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser

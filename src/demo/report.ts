@@ -10,6 +10,7 @@ export type Observation = {
   applied: boolean;
   completed: boolean;
   problem?: string;
+  cancelled?: boolean;
 };
 const match: Record<Fault, [Finding["category"], string, Verdict]> = {
   incorrect_recommendation: ["functional", "OUTCOME", "FAIL"],
@@ -60,7 +61,7 @@ export function summarize(rows: Observation[], planned = rows.length) {
     verdicts[r.verdict]++;
     counts[classify(r)]++;
     if (r.fault) selected++;
-    if (r.problem) operationalErrors++;
+    if (r.problem && !r.cancelled) operationalErrors++;
   }
   const applied = selected - counts.skipped,
     assessable = applied - counts.unassessable;
@@ -83,6 +84,9 @@ export function summarize(rows: Observation[], planned = rows.length) {
 }
 export type Trial = Observation & {
   trial: number;
+  startedAt?: string;
+  endedAt?: string;
+  recommendation?: string | null;
   executionId: string;
   scenario: string;
   profile: Profile;

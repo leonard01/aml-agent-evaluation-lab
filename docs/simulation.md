@@ -4,7 +4,7 @@ Use the same investigation boundary to test the verifier against known intervent
 
 ## Run a demonstration
 
-Run these commands at the repository root with Node 24.12 or later. On Windows use npm.cmd where shell policy requires it. The portable Windows installation uses `npm.cmd ci --ignore-scripts --cpu=wasm32`. On Linux use `npm ci --ignore-scripts`.
+Run these commands at the repository root with Node 24.12 or later. On Windows use npm.cmd where shell policy requires it. The portable Windows installation uses `npm.cmd ci --ignore-scripts`. On Linux use `npm ci --ignore-scripts`.
 
 ```sh
 npm run lab -- demo
@@ -53,7 +53,7 @@ The command exits 0 for successful controls and correctly detected faults, 1 for
 
 ## Inspect and replay
 
-Each invocation creates a fresh `.lab-demo/<batch UUID>/` under `%LOCALAPPDATA%\aml-agent-evaluation-lab` on Windows, away from synced project folders. Elsewhere it uses the ignored .lab-demo directory in the working directory. The session writes summary.json at startup and after each trial. Under trial-N, active.json points to the execution directory. Its files include plan.json, trace.json, submission.json when accepted, ledger.json and report.json. The on-disk run.json stores only a fingerprint of the randomly generated credential. Keep run archives private.
+Set LAB_DEMO_HOME to choose a shared local demo archive for the CLI and UI. With no override, each invocation creates a fresh `.lab-demo/<batch UUID>/` under `%LOCALAPPDATA%\aml-agent-evaluation-lab` on Windows, away from synced project folders. Elsewhere it uses the ignored .lab-demo directory in the working directory. The session writes summary.json at startup and after each trial. Under trial-N, active.json points to the execution directory. Its files include plan.json, trace.json, submission.json when accepted, ledger.json and report.json. The on-disk run.json stores only a fingerprint of the randomly generated credential. Keep run archives private.
 
 In a separate PowerShell window, inspect a retained run using the path printed by the demo.
 

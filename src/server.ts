@@ -29,7 +29,7 @@ function clean(value: unknown, token: string) {
   );
 }
 
-export function createLab(ctx: Context, token: string) {
+export function createLab(ctx: Context, token: string, observed?: (event: Event) => void) {
   const { dir, run } = ctx;
   if (!token || digest(token) !== run.tokenHash) throw Error("LAB_TOKEN does not match this assignment");
   const server = createServer(async (req, res) => {
@@ -82,7 +82,9 @@ export function createLab(ctx: Context, token: string) {
           error,
           result,
         };
-        append(dir, clean(event, token));
+        const recorded = clean(event, token);
+        append(dir, recorded);
+        observed?.(recorded);
         logged = true;
       }
       if (!validHost || !authenticated) {
@@ -97,7 +99,7 @@ export function createLab(ctx: Context, token: string) {
       }
       // A fresh stateless transport handles one request. Only the server chooses the run.
       const sdk = new Server(
-        { name: "aml-agent-evaluation-lab", version: "0.0.2" },
+        { name: "aml-agent-evaluation-lab", version: "0.0.3" },
         { capabilities: { tools: {} } },
       );
       const transport = new StreamableHTTPServerTransport({
