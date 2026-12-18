@@ -1,0 +1,23 @@
+{
+  "name": "aml-agent-evaluation-lab",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.12"
+  },
+  "scripts": {
+    "lab": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/cli.ts",
+    "check": "tsc --noEmit",
+    "test": "vitest run --experimental.viteModuleRunner=false tests/group-0.test.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}
