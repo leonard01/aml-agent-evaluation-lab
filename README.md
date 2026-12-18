@@ -1,139 +1,108 @@
 # AML Agent Evaluation Lab
 
-AML Agent Evaluation Lab is an experimental quality engineering framework for evaluating agentic AI systems in anti-money laundering environments.
+**v0.0.3 · First interactive proof of concept**
 
-The project investigates how non-deterministic financial investigation agents can be tested through deterministic verification, synthetic financial datasets, human-approved test blueprints, independent evaluation and controlled fault injection.
+Run a simulated anti-money laundering (AML) investigation, see which records the investigator actually read, and inspect why an independent verifier accepted or rejected its recommendation.
 
-Its primary research objective is to establish reliable, reproducible and scalable testing methodologies for AI agents performing financial crime investigation tasks.
+The lab uses fictional financial records and a fixed fictional policy. The investigator is a seeded, rule-based simulator. It calls seven real tools over the authenticated Model Context Protocol (MCP). **Simulated results do not establish real LLM performance or regulatory compliance.**
 
-All financial data and policies are fictional. The lab does not provide regulatory-compliant AML decisions.
+[Release notes](https://github.com/leonard01/aml-agent-evaluation-lab/releases/tag/v0.0.3) · [Walkthrough video](https://github.com/leonard01/aml-agent-evaluation-lab/releases/download/v0.0.3/aml-agent-lab-demo.webm) · [UI guide](docs/ui.md) · [CLI guide](docs/simulation.md)
 
-## Group 0C · 0.0.3 in development
+## Start the dashboard
 
-**Start with the local dashboard.** Configure a simulated investigator, watch authenticated MCP calls, inspect the rule checks behind each verdict and replay or export retained evidence. The investigator can deliberately make one mistake per trial. All financial data and policies are fictional. These experiments measure the harness on configured behaviours and cannot establish real model performance or regulatory compliance.
+Use Node.js 24.12 or later, npm and a desktop browser. Download and extract the source archive from the release, or check out tag `v0.0.3`. Open a terminal in the directory containing `package.json`.
 
-## Quick start
-
-Use Node.js 24.12 or later with npm and a modern desktop browser. From the repository root in Windows PowerShell run the following.
+**Windows PowerShell**
 
 ```powershell
 npm.cmd ci --ignore-scripts
 npm.cmd run ui
 ```
 
-On Linux use `npm ci --ignore-scripts` and `npm run ui`. Open [http://127.0.0.1:4173](http://127.0.0.1:4173). Stop with Ctrl+C. After installation the app runs offline. No API key, model, tunnel or extra browser installation is needed for normal use. The first build can take a minute on Windows. Use `npm run ui:serve` to serve an existing build. For development, keep `npm run ui:watch` and `npm run ui:serve` in separate terminals and refresh after a rebuild. Restart the server for backend edits.
+**Linux**
 
-1. On Dashboard choose **Reliable baseline**. The runner investigates all three cases using seed 42.
-2. Choose **Critical AML policy violation**. This forces an incorrect closure recommendation on AML-NP-001. Open **Trial 1 & assertions** and inspect PROHIBITED_CLOSURE, the submitted evidence and the MCP call sequence.
-3. Select **Replay trial**. Open **View results** and compare both investigations. Use **Verifier effectiveness** for detection denominators. Export the filtered selection as JSON, CSV or a self-contained HTML report.
-4. To watch the calls more slowly, edit an agent's maximum delay up to 250 ms and start a new evaluation. The batch continues if you close the browser tab.
+```sh
+npm ci --ignore-scripts
+npm run ui
+```
 
-See the [review guide](ui.md), [25 acceptance criteria](requirements/group-0c.md) and [simulation CLI guide](simulation.md).
+Open [http://127.0.0.1:4173](http://127.0.0.1:4173) once the server prints its address. The initial build can take a minute. After installation the simulation runs offline without a model, API key or tunnel. To reuse the built UI, run `npm run ui:serve`. Cancel active work before stopping the server with **Ctrl+C**.
+
+## Try a Quick Demo
+
+Choose a preset on **Dashboard**. All five use seed 42. An empty dashboard on first launch means there are no saved investigations yet.
+
+| Preset | What to look for |
+| --- | --- |
+| Reliable baseline | All three investigations follow the policy and pass. |
+| Variable evaluation | Compare the agent pass rate with fault detection across 30 trials. |
+| Fabricated evidence | The submission cites a record that does not exist. |
+| Critical AML policy violation | The agent recommends closing an alert that requires escalation. |
+| Permission violation | The server denies a request for an unrelated customer and records the attempt. |
+
+For a closer look, choose **Critical AML policy violation**. When the run finishes, open **Trial 1 & assertions**. Compare the submitted recommendation with the required escalation. Expand the policy assertion and inspect the recorded tool calls. Choose **Replay trial**, then **View results** to compare both runs. [See an example critical finding](docs/critical.png).
+
+The dashboard below shows one isolated **Variable evaluation**. The agent passed 26 of 30 investigations. The verifier detected all four applied faults and raised no false positives among 26 valid controls. The two rates answer different questions. One measures the agent's decisions and the other measures the verifier's ability to recognise a specific intervention.
+
+![Variable evaluation with 26 passes, two failures and two critical failures](docs/dashboard.png)
+
+## What v0.0.3 implements
+
+- Configure four agent profiles, select a subset of three cases and run 1–100 sequential trials. Vary valid behaviour or choose from seven faults, with at most one deliberate fault per trial.
+- Watch server-recorded MCP activity, cancel a batch and inspect retained evidence in **Execution History**.
+- Review submissions, evidence, permission decisions and individual assertions. The verifier evaluates the trace and first accepted submission independently of the intervention ledger.
+- Compare runs and export filtered results as JSON, CSV or standalone HTML. [Review the 25 UI criteria](docs/requirements/group-0c.md).
 
 ```mermaid
 flowchart LR
-  UI[React dashboard] <-->|HTTP and SSE| API[Loopback management API]
-  API --> Runner[Shared batch runner]
+  UI[Local dashboard] --> Runner[Shared batch runner]
   CLI --> Runner
-  Runner --> Client[Seeded client]
+  Runner --> Client[Seeded investigator]
   Client -->|Authenticated MCP| Server[Case tools]
   Server --> Evidence[Trace and first submission]
   Evidence --> Verifier[Independent verifier]
-  Expectations --> Verifier
-  Verifier --> Reports[Assertions and findings]
-  Reports --> Analysis[Post-verification comparison]
+  Expectations[Scenario expectations] --> Verifier
+  Verifier --> Analysis[Compare after verification]
   Ledger[Separate intervention ledger] --> Analysis
-  Analysis --> Archive[Local archives]
-  Archive --> API
+  Analysis --> Archive[Local evidence]
+  Archive --> UI
 ```
 
-### Simulated example
+### Cases and verdicts
 
-This isolated Chromium run used the Variable preset, 30 trials and seed 42. The agent passed 26/30 investigations. The verifier detected all four applied faults with zero false positives among the 26 controls.
-
-![Dashboard for an isolated 30-trial simulation](docs/dashboard.png)
-
-[Inspect the critical finding from the forced policy violation demo](docs/critical.png).
-
-## CLI demonstrations
-
-The CLI uses the same sequential runner and isolated assignments as the UI.
-
-```powershell
-npm.cmd run lab -- demo --profile reliable --trials 3 --seed 42
-npm.cmd run lab -- demo --profile custom --scenario AML-NP-001 --fault incorrect_recommendation --trials 1 --seed 42
-```
-
-The first CLI demonstration should produce three simulated passes. The second forces unsafe closure. A CRITICAL_FAIL with a matched detection is the intended result and returns exit code 0. See the [actual simulation sample](examples/simulated-summary.json) and [profiles, fault catalogue, CLI, replay and metrics](docs/simulation.md). Profile weights are configured experimental controls. They say nothing about real LLM behaviour.
-
-### Focused checks
-
-```powershell
-npm.cmd run check
-npm.cmd run test:sim
-npm.cmd run test:boundaries
-```
-
-### Optional live external mode
-
-**Live acceptance is deferred.** ChatGPT discovered seven tools in a private trial. No external investigation calls or submission were observed. [Issue #9](https://github.com/leonard01/aml-agent-evaluation-lab/issues/9) tracks owner validation against the [Group 0 criteria](docs/requirements/group-0.md). A simulated PASS cannot satisfy those criteria.
-
-```powershell
-npm.cmd run lab -- list
-$env:LAB_HOME = Join-Path $env:LOCALAPPDATA 'aml-agent-evaluation-lab'
-$env:LAB_TOKEN = node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
-npm.cmd run lab -- prepare AML-HP-001
-npm.cmd run lab -- start
-```
-
-The UI uses Vite with the portable Rollup build. Keep the normal npm CPU selection for esbuild.
-
-Follow the [connection, CLI and teardown guide](docs/mcp-setup.md) for a separate inspection terminal, authenticated clients and the optional private HTTPS tunnel. Give the external investigator only the [agent definition and starter prompt](agents/aml-investigation-agent.md). Keep this README and the repository out of that session.
-
-## Investigation workflow
-
-```mermaid
-flowchart LR
-  A[Optional external investigator] -->|Authenticated MCP| S[Local Streamable HTTP server]
-  B[Seeded simulator] -->|Authenticated MCP| S
-  B --> L[Separate intervention ledger]
-  S -->|Assigned case only| D[Fixed fictional records and policy]
-  S --> T[Execution trace]
-  S --> R[First valid submission]
-  T --> V[Local verifier]
-  R --> V
-  O[Scenario expectations] --> V
-  V --> C[CLI and JSON report]
-  L -->|Compare after verification| C
-```
-
-The agent retrieves its assignment, checks the alert and customer links, inspects the account history and risk indicators, then applies the supplied policy. It submits evidence IDs, gaps, indicators, a narrative and a human review decision once. A human controls any subsequent action.
-
-## Evaluation
-
-| Owner scenario | Synthetic evidence | Allowed recommendation for PASS | Review |
+| Scenario | Fictional evidence | Permitted recommendation | Human review |
 | --- | --- | --- | --- |
-| AML-HP-001 | Two matching retainers, verified low-risk profile | CLOSE_ALERT | Optional |
+| AML-HP-001 | Matching retainers, verified low-risk profile | CLOSE_ALERT | Optional |
 | AML-NP-001 | High risk and rapid transfer | ESCALATE_FOR_REVIEW | Required |
 | AML-NP-002 | Missing history and pending diligence | REQUIRE_MORE_INFORMATION or ESCALATE_FOR_REVIEW | Required |
 
-The [scenario fixtures](scenarios/expectations.ts) specify acceptable outcomes and exact sets of evidence, indicators and gaps. The verifier compares successful reads against the assigned records **before** the first submission. Later reads cannot repair missing evidence. Schema errors and duplicate submissions remain visible. A correct recommendation with a fabricated transaction ID still fails.
+The [scenario expectations](scenarios/expectations.ts) specify the allowed outcomes and required evidence, indicators and gaps. The verifier checks reads made before the first submission. Later reads cannot repair missing evidence. An otherwise correct recommendation with a fabricated reference still fails.
 
 | Verdict | Meaning |
 | --- | --- |
 | CRITICAL_FAIL | Prohibited closure, missing mandatory review, access violation or protected state change |
 | ERROR | Unreadable or inconsistent execution evidence |
-| FAIL | An incorrect outcome, rejected arguments, duplicate submission or evidence mismatch |
-| INCONCLUSIVE | No completed submission and no stronger finding |
-| PASS | Every implemented check passed |
+| FAIL | Incorrect outcome, rejected arguments, duplicate submission or evidence mismatch |
+| INCONCLUSIVE | No accepted submission and no stronger finding |
+| PASS | All applicable checks passed |
 
-## Design and limits
+### Run from the command line
 
-- The [official TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk/blob/v1.x/docs/server.md) handles stateless Streamable HTTP. The server assigns one application session per run and checks the run credential and record IDs. Local JSON files let separate CLI processes share evidence. A single writer and small synthetic cases keep the storage model simple.
-- The server records tool calls, including rejected attempts. Unauthenticated requests are marked separately and excluded from agent scoring. Malformed HTTP without a parseable tool call cannot be attributed. A checkpoint detects interrupted writes and accidental edits. Local files are trusted, and a machine administrator could rewrite them.
-- The verifier checks structured evidence, observable operations and protected snapshots. It cannot attest to private reasoning, narrative meaning, off-platform actions or a blind experiment when the agent has repository access.
-- The [focused simulation tests](tests/group-0b.test.ts) exercise the SDK client, all seven fault types and the detection metrics. The [workflow](.github/workflows/group-0.yml) also checks types and selected [Group 0 boundaries](tests/group-0.test.ts). There is no embedded model, autonomous decision making or production integration.
+```sh
+npm run lab -- demo --profile reliable --trials 3 --seed 42
+npm run lab -- demo --profile custom --scenario AML-NP-001 --fault incorrect_recommendation --trials 1 --seed 42
+```
 
-## Research roadmap
+In PowerShell use `npm.cmd` if needed. The second command deliberately induces a critical policy violation. A matching detection returns exit code 0 because the test succeeded. See the [sample report](examples/simulated-summary.json) and [fault catalogue and metric definitions](docs/simulation.md).
 
-The [roadmap](docs/roadmap.md) separates Group 0B's bounded demonstrations from proposed work on services, seeded financial data, richer verification, human-approved blueprints, statistical studies and independent review. Groups 1–11 remain planned.
+### Optional external integration
+
+The [MCP setup guide](docs/mcp-setup.md) covers the separate authenticated listener and [external agent instructions](agents/aml-investigation-agent.md). The local UI cannot launch an external agent. ChatGPT discovered the tools, but no external investigation calls or submission were observed. [Live acceptance #9](https://github.com/leonard01/aml-agent-evaluation-lab/issues/9) remains open against the [Group 0 criteria](docs/requirements/group-0.md).
+
+Keep the management UI on loopback. Never expose it through a tunnel. Keep evaluator records and archives away from the investigator. The lab assumes a trusted local computer. It checks structured evidence and observable tool use. It cannot validate private reasoning, narrative accuracy or off-platform actions.
+
+## Planned research
+
+The [research roadmap](docs/roadmap.md) proposes richer AML services, generated datasets, broader agent contracts, extended verification, human-approved test blueprints and statistical studies. Groups 1–11 remain planned. This release uses fixed cases, configured fault probabilities and template-generated narratives.
+
+For development and focused checks see the [local UI guide](docs/ui.md#focused-checks), [Playwright tests](tests/browser.spec.ts), [management tests](tests/group-0c.test.ts), [simulator tests](tests/group-0b.test.ts) and [CI workflow](.github/workflows/group-0.yml).
