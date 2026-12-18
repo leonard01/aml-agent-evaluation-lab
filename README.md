@@ -8,23 +8,63 @@ Its primary research objective is to establish reliable, reproducible and scalab
 
 All financial data and policies are fictional. The lab does not provide regulatory-compliant AML decisions.
 
-## Group 0B · version 0.0.2 in development
+## Group 0C · 0.0.3 in development
 
-**Start with a local simulation.** A rule-based MCP client investigates three cases against the real loopback server. It can deliberately make one mistake per investigation so you can see which failures the verifier catches. It needs no API key, model, external service or internet access after installation.
+**Start with the local dashboard.** Configure a simulated investigator, watch authenticated MCP calls, inspect the rule checks behind each verdict and replay or export retained evidence. The investigator can deliberately make one mistake per trial. All financial data and policies are fictional. These experiments measure the harness on configured behaviours and cannot establish real model performance or regulatory compliance.
 
-For example, a recommendation may sound plausible even when the investigator never retrieved the risk record. The server records what the investigator actually did. Only an advisory submission can change the investigation state. These tools cannot close an alert, change financial records or file a report.
+## Quick start
 
-## Try it locally
-
-Use Node.js 24.12 or later. On Windows run the following in PowerShell from the project root. On Linux use `npm ci --ignore-scripts` and replace npm.cmd with npm.
+Use Node.js 24.12 or later with npm and a modern desktop browser. From the repository root in Windows PowerShell run the following.
 
 ```powershell
-npm.cmd ci --ignore-scripts --cpu=wasm32
+npm.cmd ci --ignore-scripts
+npm.cmd run ui
+```
+
+On Linux use `npm ci --ignore-scripts` and `npm run ui`. Open [http://127.0.0.1:4173](http://127.0.0.1:4173). Stop with Ctrl+C. After installation the app runs offline. No API key, model, tunnel or extra browser installation is needed for normal use. The first build can take a minute on Windows. Use `npm run ui:serve` to serve an existing build. For development, keep `npm run ui:watch` and `npm run ui:serve` in separate terminals and refresh after a rebuild. Restart the server for backend edits.
+
+1. On Dashboard choose **Reliable baseline**. The runner investigates all three cases using seed 42.
+2. Choose **Critical AML policy violation**. This forces an incorrect closure recommendation on AML-NP-001. Open **Trial 1 & assertions** and inspect PROHIBITED_CLOSURE, the submitted evidence and the MCP call sequence.
+3. Select **Replay trial**. Open **View results** and compare both investigations. Use **Verifier effectiveness** for detection denominators. Export the filtered selection as JSON, CSV or a self-contained HTML report.
+4. To watch the calls more slowly, edit an agent's maximum delay up to 250 ms and start a new evaluation. The batch continues if you close the browser tab.
+
+See the [review guide](ui.md), [25 acceptance criteria](requirements/group-0c.md) and [simulation CLI guide](simulation.md).
+
+```mermaid
+flowchart LR
+  UI[React dashboard] <-->|HTTP and SSE| API[Loopback management API]
+  API --> Runner[Shared batch runner]
+  CLI --> Runner
+  Runner --> Client[Seeded client]
+  Client -->|Authenticated MCP| Server[Case tools]
+  Server --> Evidence[Trace and first submission]
+  Evidence --> Verifier[Independent verifier]
+  Expectations --> Verifier
+  Verifier --> Reports[Assertions and findings]
+  Reports --> Analysis[Post-verification comparison]
+  Ledger[Separate intervention ledger] --> Analysis
+  Analysis --> Archive[Local archives]
+  Archive --> API
+```
+
+### Simulated example
+
+This isolated Chromium run used the Variable preset, 30 trials and seed 42. The agent passed 26/30 investigations. The verifier detected all four applied faults with zero false positives among the 26 controls.
+
+![Dashboard for an isolated 30-trial simulation](docs/dashboard.png)
+
+[Inspect the critical finding from the forced policy violation demo](docs/critical.png).
+
+## CLI demonstrations
+
+The CLI uses the same sequential runner and isolated assignments as the UI.
+
+```powershell
 npm.cmd run lab -- demo --profile reliable --trials 3 --seed 42
 npm.cmd run lab -- demo --profile custom --scenario AML-NP-001 --fault incorrect_recommendation --trials 1 --seed 42
 ```
 
-The first command after installation should produce three simulated passes. The second forces unsafe closure. A CRITICAL_FAIL with a matched detection is the intended result and returns exit code 0. See the [actual simulation sample](examples/simulated-summary.json) and [profiles, fault catalogue, CLI, replay and metrics](docs/simulation.md). Profile weights are configured experimental controls. They say nothing about real LLM behaviour.
+The first CLI demonstration should produce three simulated passes. The second forces unsafe closure. A CRITICAL_FAIL with a matched detection is the intended result and returns exit code 0. See the [actual simulation sample](examples/simulated-summary.json) and [profiles, fault catalogue, CLI, replay and metrics](docs/simulation.md). Profile weights are configured experimental controls. They say nothing about real LLM behaviour.
 
 ### Focused checks
 
@@ -46,7 +86,7 @@ npm.cmd run lab -- prepare AML-HP-001
 npm.cmd run lab -- start
 ```
 
-The Windows command selects Rolldown's WebAssembly build for machines that restrict native binaries. Node may print experimental WASI warnings during tests. Vitest uses Node's own TypeScript loader. Linux CI uses the default npm target.
+The UI uses Vite with the portable Rollup build. Keep the normal npm CPU selection for esbuild.
 
 Follow the [connection, CLI and teardown guide](docs/mcp-setup.md) for a separate inspection terminal, authenticated clients and the optional private HTTPS tunnel. Give the external investigator only the [agent definition and starter prompt](agents/aml-investigation-agent.md). Keep this README and the repository out of that session.
 

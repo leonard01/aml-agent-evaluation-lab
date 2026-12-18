@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import { scenarios, type Scenario } from "../scenarios/expectations.ts";
 import { active, events, prepare, read, reset, save } from "./store.ts";
 import { createLab } from "./server.ts";
+import { versions } from "./demo/versions.ts";
 import { verify } from "./verify.ts";
 
 const root = resolve(process.env.LAB_HOME || ".lab");
@@ -79,12 +80,21 @@ async function main() {
         submitted: existsSync(join(dir, "submission.json")),
       });
     case "verify": {
-      const result = { ...verify(ctx), mode: run.mode ?? "UNKNOWN" };
-      save(report, result);
+      const reportId = crypto.randomUUID();
+      const result = { ...verify(ctx), reportId, versions, mode: run.mode ?? "UNKNOWN" };
+      if (existsSync(report)) {
+        save(join(dir, "report-" + reportId + ".json"), result, true);
+        save(join(dir, "latest-report.json"), reportId);
+      } else save(report, result, true);
       return print(result);
     }
-    case "report":
-      return print(read(report));
+    case "report": {
+      const ptr = join(dir, "latest-report.json");
+      if (!existsSync(ptr)) return print(read(report));
+      const id = read<string>(ptr);
+      if (!/^[a-f0-9-]{36}$/.test(id)) throw Error("Invalid report ID");
+      return print(read(join(dir, "report-" + id + ".json")));
+    }
   }
 }
 try {

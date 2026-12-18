@@ -7,7 +7,7 @@ Use a private machine and synthetic data only. The public repository contains th
 In PowerShell, from the project root, use Node 24.12 or later and npm. Use the same Windows account and LAB_HOME across terminals. The default is .lab in this directory. The example keeps local evidence outside synchronised project folders. Do not put a credential in the project or in shell history.
 
 ```powershell
-npm.cmd ci --ignore-scripts --cpu=wasm32
+npm.cmd ci --ignore-scripts
 npm.cmd run check
 npm.cmd test
 $env:LAB_HOME = Join-Path $env:LOCALAPPDATA 'aml-agent-evaluation-lab'
