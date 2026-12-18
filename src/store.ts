@@ -20,9 +20,27 @@ export function read<T>(file: string): T {
 export function save(file: string, value: unknown, once = false) {
   const target = once ? file : file + "." + randomUUID();
   writeFileSync(target, JSON.stringify(value, null, 2), { flag: "wx", mode: 0o600 });
-  if (!once) renameSync(target, file);
+  if (once) return;
+  // A Windows indexer or sync client can briefly hold the destination open.
+  // Retry only the atomic replacement, never the tool call or the initial write.
+  for (let retry = 0; ; retry++) {
+    try {
+      renameSync(target, file);
+      return;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (
+        process.platform !== "win32" ||
+        retry >= 6 ||
+        !["EBUSY", "EACCES", "EPERM"].includes(code ?? "")
+      )
+        throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10 * 2 ** retry);
+    }
+  }
 }
 export type Run = {
+  mode?: "LIVE_EXTERNAL" | "SIMULATED";
   executionId: string;
   sessionId: string;
   caseId: string;
@@ -53,7 +71,13 @@ export function active(root: string, id?: string) {
   return { dir, run };
 }
 export type Context = ReturnType<typeof active>;
-export function prepare(root: string, scenario: string, caseId: string, token: string) {
+export function prepare(
+  root: string,
+  scenario: string,
+  caseId: string,
+  token: string,
+  mode: NonNullable<Run["mode"]> = "LIVE_EXTERNAL",
+) {
   if (!/^[a-zA-Z0-9_-]{43,128}$/.test(token))
     throw Error("Generate a fresh LAB_TOKEN as described in the setup guide");
   mkdirSync(root, { recursive: true, mode: 0o700 });
@@ -67,7 +91,7 @@ export function prepare(root: string, scenario: string, caseId: string, token: s
   const executionId = randomUUID();
   const dir = idPath(root, executionId);
   mkdirSync(dir, { mode: 0o700 });
-  const run = { executionId, sessionId: randomUUID(), caseId, scenario, tokenHash };
+  const run = { executionId, sessionId: randomUUID(), caseId, scenario, tokenHash, mode };
   save(join(dir, "run.json"), run, true);
   save(join(dir, "records.json"), records(caseId, executionId), true);
   save(join(dir, "trace.json"), [], true);

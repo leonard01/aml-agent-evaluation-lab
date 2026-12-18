@@ -1,10 +1,11 @@
 # Research roadmap
 
-Only Group 0 belongs to the first release. All later work is proposed.
+Group 0 provides the authenticated server and verifier. External discovery succeeded, with live execution deferred. Group 0B adds the [local behavioural simulator](simulation.md) for version 0.0.2. It varies investigator behaviour against the same three cases. Groups 1–11 are proposed.
 
 | Group | Research question |
 | --- | --- |
 | 0 | Can a remote investigator use local MCP tools and produce an independently verifiable recommendation? |
+| 0B | Which deliberately injected investigation mistakes can the existing verifier detect over MCP? |
 | 1 | How should mock financial services model the investigation workflow? |
 | 2 | Can seeded datasets vary without changing expected decisions? |
 | 3 | Which observable behaviours define an agent contract? |

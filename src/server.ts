@@ -36,6 +36,7 @@ export function createLab(ctx: Context, token: string) {
     const start = performance.now(),
       timestamp = new Date().toISOString();
     const reply = (status: number, message: string) => {
+      if (res.writableEnded || res.destroyed) return;
       if (!res.headersSent) res.writeHead(status, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ message }));
     };
@@ -96,7 +97,7 @@ export function createLab(ctx: Context, token: string) {
       }
       // A fresh stateless transport handles one request. Only the server chooses the run.
       const sdk = new Server(
-        { name: "aml-agent-evaluation-lab", version: "0.0.1" },
+        { name: "aml-agent-evaluation-lab", version: "0.0.2" },
         { capabilities: { tools: {} } },
       );
       const transport = new StreamableHTTPServerTransport({
