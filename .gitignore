@@ -1,0 +1,17 @@
+node_modules/
+dist/
+coverage/
+.lab/
+.env*
+!.env.example
+*.log
+*.pem
+*.key
+*.pfx
+*.crt
+*.token
+*.local
+.cloudflared/
+.vscode/
+.DS_Store
+Thumbs.db
