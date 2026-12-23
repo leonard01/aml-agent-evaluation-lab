@@ -8,6 +8,8 @@ The lab uses fictional financial records and a fixed fictional policy. The inves
 
 [Release notes](https://github.com/leonard01/aml-agent-evaluation-lab/releases/tag/v0.0.3) · [Walkthrough video](https://github.com/leonard01/aml-agent-evaluation-lab/releases/download/v0.0.3/aml-agent-lab-demo.webm) · [UI guide](docs/ui.md) · [CLI guide](docs/simulation.md)
 
+For the cross-domain research, see the [agentic testing findings to date](examples/agentic-testing-methods/FINDINGS.md).
+
 ## Start the dashboard
 
 Use Node.js 24.12 or later, npm and a desktop browser. Download and extract the source archive from the release, or check out tag `v0.0.3`. Open a terminal in the directory containing `package.json`.
