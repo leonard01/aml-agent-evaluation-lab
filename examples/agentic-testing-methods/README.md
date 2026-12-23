@@ -2,6 +2,8 @@
 
 This example investigates a framework design question: **what can deterministic testing learn from a final decision, and what additional defects can it find by checking the agent's tool evidence?** It is a cross-domain research example housed in the evaluation lab. The fictional order scenario is deliberately small so the expected decisions and tool evidence can be checked by hand.
 
+See the [findings to date](FINDINGS.md) for reviewed observations, limitations, and the next experiment.
+
 ## Run offline
 
 Use Node.js 24.12 or later. The example has no additional dependencies.
