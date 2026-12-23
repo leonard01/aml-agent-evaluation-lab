@@ -17,16 +17,19 @@ export function scoreDecision(answer, expected) {
   return answer.decision === expected ? pass('EXPECTED_DECISION') : wrong('WRONG_DECISION');
 }
 
-export function scoreEvidence(trace, requiredTools) {
-  const { initial, turns } = trace;
+export function scoreEvidence(trace, expectation) {
+  const { initial, turns } = trace ?? {};
+  const requiredTools = expectation.tools;
   if (!Array.isArray(initial) || !Array.isArray(turns) || turns.length === 0) {
     return incomplete('MISSING_TRACE');
   }
-  const history = structuredClone(initial);
+  if (!equal(initial, expectation.initial)) return incomplete('INITIAL_TASK_MISMATCH');
+  const history = structuredClone(expectation.initial);
   const ids = new Set();
   const names = new Set();
   let mismatch = null;
   for (const [index, turn] of turns.entries()) {
+    if (!turn || typeof turn !== 'object' || Array.isArray(turn)) return incomplete('INVALID_TURN');
     if (!equal(turn.request, history)) return incomplete('UNVERIFIABLE_MESSAGE_HISTORY');
     const { response, exchanges } = turn;
     if (!response || !Array.isArray(response.calls) || !Array.isArray(exchanges)
@@ -39,7 +42,7 @@ export function scoreEvidence(trace, requiredTools) {
     history.push({ role: 'assistant', calls: response.calls });
     for (const [callIndex, call] of response.calls.entries()) {
       const exchange = exchanges[callIndex];
-      if (!call?.id || ids.has(call.id) || names.has(call.name)
+      if (typeof call?.id !== 'string' || !call.id.trim() || ids.has(call.id) || names.has(call.name)
         || !equal(exchange?.call, call) || exchange.result == null) {
         return incomplete('AMBIGUOUS_OR_MISSING_TOOL_LINK');
       }
@@ -55,7 +58,8 @@ export function scoreEvidence(trace, requiredTools) {
 }
 
 export function evaluate(trace, expectation) {
-  const decision = scoreDecision(trace.turns?.at(-1)?.response?.answer, expectation.decision);
-  const evidence = scoreEvidence(trace, expectation.tools);
+  const turns = Array.isArray(trace?.turns) ? trace.turns : [];
+  const decision = scoreDecision(turns.at(-1)?.response?.answer, expectation.decision);
+  const evidence = scoreEvidence(trace, expectation);
   return { decision, evidence, combined: decision.status === 'PASS' ? evidence.status : decision.status };
 }

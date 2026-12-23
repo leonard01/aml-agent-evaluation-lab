@@ -19,7 +19,7 @@ The capture command runs the local scripted subject. Rescoring evaluates the sav
 
 An inclusive 30-day refund rule provides a boundary. The clean cases cover days 29, 30, and 31, an unavailable policy, and a day-30 order under a valid shorter policy. The expected decisions are static and separate from the subject's calculation. Each case starts with an isolated fixture and two read-only handlers.
 
-Both scoring methods check the same recorded final decision. The evidence-aware method also checks the required tool arguments and results against the fixture, with unique links from each assistant request through the result to the next input. JSON objects compare structurally, so object-key order cannot cause a failure. A captured, expected unavailable-policy response counts as evidence. When a record is missing or inconsistent, the evidence check reports `UNASSESSABLE`.
+Both scoring methods check the same recorded final decision. The evidence-aware method first binds the recorded task to the selected fixture, then checks the required tool arguments and results. Each assistant request links through the result to the next input using a unique nonempty string call ID. JSON objects compare structurally, so object-key order cannot cause a failure. A captured, expected unavailable-policy response counts as evidence. Missing or inconsistent proof reports `UNASSESSABLE`.
 
 The diagnostic variants copy the day-30 control and change one relevant part of its evidence. The subject does not execute those variants.
 

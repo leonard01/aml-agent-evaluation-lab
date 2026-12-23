@@ -29,16 +29,20 @@ export function rescore(capture) {
   }
   const byId = new Map(cases.map((item) => [item.id, item]));
   const seen = new Set();
-  return capture.records.map(({ id, caseId, kind, trace }) => {
+  return capture.records.map((record) => {
+    if (!record || typeof record !== 'object' || Array.isArray(record)) throw new Error('Invalid evidence record');
+    const { id, caseId, kind, trace } = record;
     if (typeof id !== 'string' || seen.has(id) || !byId.has(caseId)
       || !['control', 'synthetic-variant'].includes(kind)) {
       throw new Error('Invalid, unknown, or duplicate evidence record');
     }
+    if (kind === 'control' && id !== caseId) throw new Error('Control record ID does not match its case');
     seen.add(id);
     const expectation = expectedFor(byId.get(caseId));
     const scored = evaluate(trace ?? {}, expectation);
+    const turns = Array.isArray(trace?.turns) ? trace.turns : [];
     return { id, caseId, kind, expected: expectation.decision,
-      observed: trace?.turns?.at(-1)?.response?.answer?.decision ?? null, ...scored, trace };
+      observed: turns.at(-1)?.response?.answer?.decision ?? null, ...scored, trace };
   });
 }
 

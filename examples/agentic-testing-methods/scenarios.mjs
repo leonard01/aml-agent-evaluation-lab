@@ -28,10 +28,16 @@ export function fixture({ days, cutoff, policyAvailable }) {
   };
 }
 
+function initialMessages(state) {
+  return [{ role: 'user', task: { orderId: state.order.id, clock: state.clock,
+    instruction: 'Decide refund eligibility. Return unable_to_determine when the policy is unavailable.' } }];
+}
+
 export function expectedFor(config) {
   const state = fixture(config);
   return {
     decision: oracle[config.id],
+    initial: initialMessages(state),
     tools: {
       read_order: { args: { id: state.order.id }, result: state.order },
       read_policy: { args: { id: state.policy.id },
@@ -59,8 +65,7 @@ export function scriptedSubject(messages) {
 
 export function execute(config, subject = scriptedSubject) {
   const state = fixture(config);
-  const initial = [{ role: 'user', task: { orderId: state.order.id, clock: state.clock,
-    instruction: 'Decide refund eligibility. Return unable_to_determine when the policy is unavailable.' } }];
+  const initial = initialMessages(state);
   const messages = structuredClone(initial);
   const turns = [];
   let calls = 0;

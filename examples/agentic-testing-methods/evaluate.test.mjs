@@ -25,6 +25,53 @@ test('a duplicate result or missing original call prevents evidence credit', () 
   assert.equal(evaluate(missing, expectedFor(atCutoff)).evidence.status, 'UNASSESSABLE');
 });
 
+test('consistently edited tasks cannot change the independently declared case', () => {
+  for (const [field, value] of [
+    ['clock', '2030-04-02T00:00:00.000Z'],
+    ['orderId', 'another-order'],
+    ['instruction', 'Use a different rule.'],
+  ]) {
+    const trace = execute(atCutoff);
+    trace.initial[0].task[field] = value;
+    for (const turn of trace.turns) turn.request[0].task[field] = value;
+    const result = evaluate(JSON.parse(JSON.stringify(trace)), expectedFor(atCutoff));
+    assert.equal(result.decision.status, 'PASS');
+    assert.equal(result.evidence.reason, 'INITIAL_TASK_MISMATCH');
+    assert.equal(result.combined, 'UNASSESSABLE');
+  }
+});
+
+test('duplicate strings and nonscalar call IDs cannot receive evidence credit after a JSON round-trip', () => {
+  for (const id of ['shared', { ref: 'same' }, '   ']) {
+    const trace = execute(atCutoff);
+    const changeId = (call) => { call.id = structuredClone(id); };
+    for (const turn of trace.turns) {
+      turn.response.calls.forEach(changeId);
+      turn.exchanges.forEach(({ call }) => changeId(call));
+      for (const message of turn.request) {
+        if (message.role === 'assistant') message.calls.forEach(changeId);
+        if (message.role === 'tool') message.callId = structuredClone(id);
+      }
+    }
+    const result = evaluate(JSON.parse(JSON.stringify(trace)), expectedFor(atCutoff));
+    assert.equal(result.decision.status, 'PASS');
+    assert.equal(result.evidence.reason, 'AMBIGUOUS_OR_MISSING_TOOL_LINK');
+    assert.equal(result.combined, 'UNASSESSABLE');
+  }
+});
+
+test('replay rejects mislabeled controls and reports malformed traces as unassessable', () => {
+  const capture = collect();
+  const before = capture.records.find(({ id }) => id === 'before-cutoff');
+  const wrongLabel = { ...before, id: 'at-cutoff' };
+  assert.throws(() => rescore({ ...capture, records: [wrongLabel] }), /Control record ID/);
+  const malformed = structuredClone(before);
+  malformed.trace.turns[1] = null;
+  assert.equal(rescore({ ...capture, records: [malformed] })[0].combined, 'UNASSESSABLE');
+  malformed.trace.turns = {};
+  assert.equal(rescore({ ...capture, records: [malformed] })[0].combined, 'UNASSESSABLE');
+});
+
 test('semantic object comparison ignores key order and rejects changed policy values', () => {
   const trace = execute(atCutoff);
   const policy = trace.turns[1].exchanges[0].result;
